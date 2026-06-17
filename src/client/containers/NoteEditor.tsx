@@ -7,6 +7,7 @@ import { Editor } from 'codemirror'
 import { getActiveNote } from '@/utils/helpers'
 import { updateNote } from '@/slices/note'
 import { NoteItem } from '@/types'
+import { useTempState } from '@/contexts/TempStateContext'
 import { NoteMenuBar } from '@/containers/NoteMenuBar'
 import { EmptyEditor } from '@/components/Editor/EmptyEditor'
 import { PreviewEditor } from '@/components/Editor/PreviewEditor'
@@ -35,6 +36,12 @@ export const NoteEditor: React.FC = () => {
   // ===========================================================================
 
   const dispatch = useDispatch()
+
+  // ===========================================================================
+  // Refs
+  // ===========================================================================
+
+  const { editor } = useTempState()
 
   const _updateNote = (note: NoteItem) => {
     !pendingSync && dispatch(setPendingSync())
@@ -81,12 +88,13 @@ export const NoteEditor: React.FC = () => {
         className="editor mousetrap"
         value={activeNote.text}
         options={codeMirrorOptions}
-        editorDidMount={(editor) => {
+        editorDidMount={(editorInstance) => {
+          editor.current = editorInstance
           setTimeout(() => {
-            editor.focus()
+            editorInstance.focus()
           }, 0)
-          editor.setCursor(0)
-          setEditorOverlay(editor)
+          editorInstance.setCursor(0)
+          setEditorOverlay(editorInstance)
         }}
         onBeforeChange={(editor, data, value) => {
           _updateNote({

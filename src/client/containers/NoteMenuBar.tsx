@@ -11,10 +11,14 @@ import {
   Settings,
   Sun,
   Moon,
+  Bold,
+  Italic,
+  Code,
   Clipboard as ClipboardCmp,
 } from 'react-feather'
 
 import { TestID } from '@resources/TestID'
+import { useTempState } from '@/contexts/TempStateContext'
 import { LastSyncedNotification } from '@/components/LastSyncedNotification'
 import { NoteItem, CategoryItem } from '@/types'
 import {
@@ -46,6 +50,12 @@ export const NoteMenuBar = () => {
   const successfulCopyMessage = 'Note copied!'
   const activeNote = notes.find((note) => note.id === activeNoteId)!
   const shortNoteUuid = getShortUuid(activeNoteId)
+
+  // ===========================================================================
+  // Refs
+  // ===========================================================================
+
+  const { editor } = useTempState()
 
   // ===========================================================================
   // State
@@ -102,6 +112,43 @@ export const NoteMenuBar = () => {
     _togglePreviewMarkdown()
   }
 
+  // Wraps the current selection in the given markdown tokens. With no
+  // selection, inserts the empty tokens and drops the cursor in the middle so
+  // the user can type immediately. Mutating the instance fires the Controlled
+  // editor's onBeforeChange, which dispatches updateNote and keeps Redux synced.
+  const applyFormatting = (before: string, after: string) => {
+    const cm = editor.current
+
+    if (!cm) return
+
+    const selection = cm.getSelection()
+
+    if (selection) {
+      cm.replaceSelection(`${before}${selection}${after}`)
+    } else {
+      const cursor = cm.getCursor()
+
+      cm.replaceRange(`${before}${after}`, cursor)
+
+      // Account for multi-line tokens (e.g. fenced code blocks) when placing
+      // the cursor in the center of the inserted tokens.
+      const beforeLines = before.split('\n')
+      const line = cursor.line + beforeLines.length - 1
+      const ch =
+        beforeLines.length > 1
+          ? beforeLines[beforeLines.length - 1].length
+          : cursor.ch + before.length
+
+      cm.setCursor({ line, ch })
+    }
+
+    cm.focus()
+  }
+
+  const handleBold = () => applyFormatting('**', '**')
+  const handleItalic = () => applyFormatting('_', '_')
+  const handleCodeBlock = () => applyFormatting('```\n', '\n```')
+
   return (
     <section className="note-menu-bar">
       {activeNote && !isDraftNote(activeNote) ? (
@@ -117,6 +164,18 @@ export const NoteMenuBar = () => {
               <Eye aria-hidden="true" size={18} />
             )}
             <span className="sr-only">{isToggled ? 'Edit note' : 'Preview note'}</span>
+          </button>
+          <button className="note-menu-bar-button" onClick={handleBold}>
+            <Bold aria-hidden="true" size={18} />
+            <span className="sr-only">Bold</span>
+          </button>
+          <button className="note-menu-bar-button" onClick={handleItalic}>
+            <Italic aria-hidden="true" size={18} />
+            <span className="sr-only">Italic</span>
+          </button>
+          <button className="note-menu-bar-button" onClick={handleCodeBlock}>
+            <Code aria-hidden="true" size={18} />
+            <span className="sr-only">Code block</span>
           </button>
           {!activeNote.scratchpad && (
             <>

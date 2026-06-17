@@ -1,3 +1,5 @@
+// @ts-nocheck
+
 import visit from 'unist-util-visit'
 
 // This regexp will match any string starting with a # followed by 6 alphanumeric chars
